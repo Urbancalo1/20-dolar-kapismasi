@@ -8349,10 +8349,10 @@ deste("sacma", "Tatil rotası", {
 // Geçersiz hamle, verilen durumu olduğu gibi geri verir.
 //
 // Ortak: 2-6 oyuncu. takim[i], i. oyuncunun tarafı (tekli dizilişte herkes ayrı taraf).
-//        Dolmayan her yer için 1 dolar ayrılır, yani kimse eksik kadroyla kalmaz.
+//        Herkes elindeki bütün parayı teklif edebilir. Parası biten yeni kart alamaz, kadrosu eksik kalır.
 //        Hiçbir kart boşa gitmez: her kartın bir açanı (s.ilk) vardır ve en az 1 dolar vermek zorundadır.
 //        Kimse artırmazsa kart onundur. Açan sırayla değişir.
-//        Geriye tek tarafın boş yeri kaldıysa kalan kartlar 1 dolara onlara gider.
+//        Geriye kart alabilecek tek taraf kaldıysa kalan kartlar 1 dolara onlara gider.
 // klasik:  Sırayla artırılır. Pas geçen o kart için çıkar. Takım arkadaşının teklifi artırılmaz.
 // hizli:   Sıra yok, isteyen +1 basar. Süreyi ekran tutar, dolunca sureDoldu çağrılır. Kimse basmadıysa açan 1 dolara alır.
 // zarf:    Herkes gizli teklif verir, en yüksek alır. Açan 0 yazamaz. Eşitlikte parası çok olan, o da eşitse kura.
@@ -8362,8 +8362,10 @@ const Mantik = (() => {
   const kopya = (s) => JSON.parse(JSON.stringify(s));
   const herkes = (s) => s.takim.map((_, i) => i);
   const bos = (s, i) => s.yer - s.kadro[i].length;
-  const tavan = (s, i) => (bos(s, i) ? s.para[i] - (bos(s, i) - 1) : 0);
-  const acik = (s) => herkes(s).filter((i) => bos(s, i) > 0);
+  const tavan = (s, i) => (bos(s, i) ? s.para[i] : 0);
+  // Hâlâ kart alabilir mi? Boş yeri ve (paralı modlarda) en az 1 doları olmalı.
+  const oynar = (s, i) => bos(s, i) > 0 && (s.mod === "secmece" || s.para[i] > 0);
+  const acik = (s) => herkes(s).filter((i) => oynar(s, i));
   const rakipsiz = (s) => !s.bitti && s.mod !== "secmece" && new Set(acik(s).map((i) => s.takim[i])).size === 1;
   // Rakip kalmayınca hızlı ve zarflı modlar da sıralı oynanır.
   const oynanis = (s) => (rakipsiz(s) ? "klasik" : s.mod);
@@ -8411,7 +8413,7 @@ const Mantik = (() => {
   function kartAc(s) {
     s.no++;
     if (!acik(s).length) return Object.assign(s, { bitti: true, kart: null, masa: [] });
-    s.ilk = sonraki(s, s.ilk, (i) => bos(s, i) > 0);
+    s.ilk = sonraki(s, s.ilk, (i) => oynar(s, i));
     s.sira = s.ilk;
     if (s.mod === "secmece") {
       s.masa = Array.from({ length: s.takim.length + 2 }, () => ({ kart: cek(s), alan: null }));
@@ -8483,7 +8485,7 @@ const Mantik = (() => {
     if (s.bitti || oynanis(s) !== "zarf" || !Number.isInteger(miktar) || miktar < enAz(s, i) || miktar > tavan(s, i)) return onceki;
     s.olay = null;
     s.zarf[i] = miktar;
-    const j = sonraki(s, i, (j) => bos(s, j) > 0 && s.zarf[j] === null);
+    const j = sonraki(s, i, (j) => oynar(s, j) && s.zarf[j] === null);
     if (j !== null) { s.sira = j; return s; }
     const zarflar = s.zarf.slice(), en = Math.max(...zarflar.map((z) => z || 0));
     let aday = herkes(s).filter((k) => zarflar[k] === en);
@@ -8504,7 +8506,7 @@ const Mantik = (() => {
     return kartAc(s);
   }
 
-  return { yeni, artir, pasGec, kap, sureDoldu, zarfla, sec, bos, tavan, rakipsiz, rakipVar, artirabilir, gecebilir, enAz, oynanis, gerekli, dagit };
+  return { yeni, artir, pasGec, kap, sureDoldu, zarfla, sec, bos, oynar, tavan, rakipsiz, rakipVar, artirabilir, gecebilir, enAz, oynanis, gerekli, dagit };
 })();
 </script>
 <script>
@@ -8718,6 +8720,7 @@ ${goz}${agiz}${gozluk}<path fill="${K.sac}" ${c} d="${K.on}"/>${kol}</svg>`;
       <div class="ayar">${sec("yer", "Kişi başı kadro", [[3, 3], [5, 5], [7, 7]])}
         ${D.mod === "secmece" ? "" : sec("butce", "Bütçe", [[10, "$10"], [20, "$20"], [50, "$50"]]) + sec("surpriz", "Sürpriz kartlar", [[false, "Kapalı"], [true, "Açık"]])}
         ${skorVar ? '<button class="dugme kucuk" id="skor-sil" data-is="skorSil">Skorları sıfırla</button>' : ""}</div>
+      ${D.mod === "secmece" ? "" : '<p class="ipucu">Paranın hepsini tek karta basabilirsin, ama paran bitince kadron eksik kalır.</p>'}
       ${D.surpriz && D.mod !== "secmece" ? '<p class="ipucu">Bazı kartlar satılana kadar gizli kalır, sadece nereden geldiği yazar.</p>' : ""}</section>
     <nav class="sekmeler" aria-label="Kategoriler"><div>${Icerik.kategoriler.map((k) =>
       `<button id="k-${k.id}" data-is="kategori" data-deger="${k.id}" aria-pressed="${k.id === D.kategori}">${esc(k.ad)}</button>`).join("")}</div></nav>
@@ -8752,8 +8755,7 @@ ${goz}${agiz}${gozluk}<path fill="${K.sac}" ${c} d="${K.on}"/>${kol}</svg>`;
       if (olay.tip === "satis" && !benim) sinif = "disari";
       if (benim) not = "Kartı aldı";
     } else {
-      const dolu = !Mantik.bos(s, i);
-      if (dolu) { not = "Kadro tamam"; sinif = "disari"; }
+      if (!Mantik.oynar(s, i)) { not = Mantik.bos(s, i) ? "Parası bitti" : "Kadro tamam"; sinif = "disari"; }
       if (o !== "secmece" && s.lider === i) { levha = "$" + s.teklif; not = "Önde"; }
       if (o === "klasik" && s.pas[i]) { hal = "pas"; levha = "PAS"; not = "Pas geçti"; sinif = "disari"; }
       if (o === "zarf" && s.zarf[i] !== null) not = "Zarfı hazır";
