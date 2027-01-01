@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <meta name="robots" content="noindex">
-<meta name="surum" content="daef3829 02.01.2027 00:14">
+<meta name="surum" content="02a96abc 02.01.2027 00:16">
 <title>20 dolar kapışması</title>
 <meta name="claude:search" content="Tek ekranda 2-6 kişinin oynadığı Türkçe açık artırma parti oyunu. Kart gelir, oyuncular 20 dolarlık bütçeyle teklif verir, kadrolar dolunca kazananı oylar. Sıralı, hızlı, kapalı zarf ve seçmece modları, takımlı dizilişler var. Anime başta olmak üzere film, dizi, oyun, futbol, müzik, yemek ve araba desteleri var. Siyah beyaz manga sayfası görünümünde, renk oyunculardan gelir. $20 draft, build your team, bidding game, auction party game.">
 <meta name="viewport" content="width=device-width,initial-scale=1">
@@ -9364,7 +9364,7 @@ const Online = (() => {
   }
 
   // ---- Online ekranları ----
-  const ONLINE = !!window.RTCPeerConnection && !window.claude; // claude.ai sayfası dış bağlantıya izin vermez
+  const ONLINE = !!window.RTCPeerConnection && !window.claude && !/claude/.test(location.hostname) && location.protocol !== "about:"; // claude.ai sayfası dış bağlantıya izin vermez
   const ADRES = location.protocol === "https:" || location.hostname === "localhost" ? location.origin + location.pathname : "https://urbancalo1.github.io/20-dolar-kapismasi/";
   const odaLinki = () => `${ADRES}?oda=${oda.kod}`;
   const HATALAR = {
